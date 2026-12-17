@@ -1,3 +1,5 @@
+> **Catatan revisi:** backend sudah dirombak mengikuti ERD bersama (tabel `layanan_igd_triase`, `location`, `cppt_entri`, dst.), memakai Sanctum + RBAC + audit. Isi di bawah mungkin masih menyebut skema lama; rujuk `docs/REVISI.md` dan `docs/api-contract.md`.
+
 <laravel-boost-guidelines>
 # Laravel Application
 

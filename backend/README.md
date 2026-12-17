@@ -1,58 +1,40 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SalinaCare – Modul Pelayanan Medis (Kelompok 7) · Backend Laravel REST API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Rawat Jalan, Rawat Inap (bed + CPPT), IGD (triase), Ruang Operasi, hak akses (RBAC) dan audit trail.
+Membaca/menulis ke **database bersama `klinik_salina`** mengikuti ERD tim (bukan skema lama).
 
-## About Laravel
+## PENTING – database dipakai 3 kelompok
+- Jangan jalankan `migrate:fresh`, `db:wipe`, atau tes dengan `RefreshDatabase` terhadap database Railway.
+- `php artisan migrate` hanya membuat tabel tambahan: `lm_bed_status`, `lm_surgical_checklist`, `lm_triase_saran`, `lm_migrations`
+  dan `personal_access_tokens` (dilewati bila sudah ada). Tabel bawaan Laravel (users/cache/jobs/sessions) **tidak** dibuat.
+- `.env` berisi password database: jangan di-commit atau dibagikan.
+- Tes otomatis memakai SQLite memori (`phpunit.xml`), aman.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+## Menjalankan (Windows PowerShell)
+```powershell
+cd backend
+composer install
+copy .env.example .env
+php artisan key:generate
+# isi DB_PASSWORD di .env (DB_USERNAME sudah diberi tanda kutip karena memuat @)
+php artisan salina:cek-db          # periksa koneksi, tabel/kolom, nilai enum
+php artisan migrate                # hanya tabel lm_* (aman)
+php artisan salina:buat-akun email@upi.edu "Nama Anda" sandi123    # akun Manager + semua izin modul
+php artisan salina:demo-lokasi     # opsional: bed/ruang operasi contoh bila belum ada di tabel location
+php artisan serve                  # buka http://127.0.0.1:8000  (konsol web) atau /api/health
+php artisan test
 ```
+Jika `salina:cek-db` melaporkan nilai enum yang tidak dikenali, tambahkan padanannya di `config/salina.php` (bagian `sinonim`);
+sesuaikan juga `lokasi.*` dengan isi `location.jenis_lokasi` di database.
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Struktur
+| Lokasi | Isi |
+|---|---|
+| `routes/api.php` | Semua endpoint (`/api/...`), dilindungi `auth:sanctum` + `akses:<modul>` |
+| `app/Http/Controllers/Api` | Auth, Dashboard, Referensi, IgdTriage, RawatJalan, KamarBed, RawatInap (+CPPT), RuangOperasi, HakAkses, PelayananMedis |
+| `app/Support` | Triase (saran), Bed (state machine ST-1), Jadwal (bentrok + alur status operasi), Enum (pemetaan enum database), Audit, Vital |
+| `app/Http/Middleware/CekAkses.php` | RBAC per modul, 403 + catat audit |
+| `public/konsol/index.html` | Konsol web fungsional untuk menguji dan mendemokan seluruh fitur (login, IGD, rawat jalan, rawat inap, operasi, hak akses) |
+| `tests` | Unit (triase, transisi, jadwal, enum) + Feature (401/403, login, RBAC, validasi) |
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Kontrak API lengkap: `../docs/api-contract.md`. Ringkasan perubahan dan kesesuaian SRS: `../docs/REVISI.md`.

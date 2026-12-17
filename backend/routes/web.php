@@ -1,7 +1,4 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('pelayanan-medis');
-});
+Route::get('/', fn () => redirect('/konsol/index.html'));

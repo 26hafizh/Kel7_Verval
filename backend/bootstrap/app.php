@@ -16,9 +16,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias(['akses' => \App\Http\Middleware\CekAkses::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->shouldRenderJsonWhen(fn (Request $request, \Throwable $e) => $request->is('api/*') || $request->expectsJson());
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['status' => 'error', 'message' => 'Belum login atau token tidak valid.'], 401);
+            }
+        });
+        $exceptions->render(function (\RuntimeException $e, Request $request) {
+            // Nilai enum database tim tidak dikenali (lihat App\Support\Enum): beri pesan yang bisa ditindaklanjuti
+            if ($request->is('api/*') && str_contains($e->getMessage(), 'Nilai enum untuk')) {
+                return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+            }
+        });
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json([
